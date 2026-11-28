@@ -5,6 +5,7 @@ import {
   Compass, Scale, FileText, Lock, Users, Award,
   PhoneCall, Mail, Building2, Stethoscope, Globe
 } from 'lucide-react'
+import { Anatomy3DCanvas } from '../../components/Anatomy3DCanvas'
 
 interface LandingPageViewProps {
   onEnterPortal: () => void
@@ -139,7 +140,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
           </div>
         </div>
 
-        {/* Hero Interactive 3D Showcase Card */}
+        {/* Hero Interactive 3D Holographic Body */}
         <div className="landing-hero-visual">
           <div className="hero-card-frame">
             <div className="hero-card-header">
@@ -148,61 +149,54 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
                 <span className="dot-yel" />
                 <span className="dot-grn" />
               </div>
-              <span className="hero-header-title">TELEMETRÍA CINEMÁTICA EN TIEMPO REAL · EXP-2026-0001</span>
+              <span className="hero-header-title">ATLAS ANATÓMICO 3D EN TIEMPO REAL · WEBGL2 · 7 CAPAS GLB</span>
               <span className="hero-header-badge">60 FPS</span>
             </div>
 
-            <div className="hero-viewport-mock">
+            {/* Full 3D Anatomy Canvas in hero */}
+            <div style={{ width: '100%', height: '420px', position: 'relative', background: 'rgba(3,8,20,0.6)' }}>
+              <Anatomy3DCanvas
+                visibleLayers={['skin', 'skeleton']}
+                renderMode="holograma"
+                wireframeMode="superpuesta"
+                showScanner
+                autoRotate
+                livePulse
+                cameraPreset="frontal"
+                sex="M"
+                heightCm={175}
+                weightKg={75}
+              />
               {/* Floating diagnostic pins */}
-              <div className="hero-mock-pin pin-cervical">
+              <div className="hero-mock-pin pin-cervical" style={{ position: 'absolute', top: '12%', left: '10%', zIndex: 10 }}>
                 <span className="pin-dot critical" />
                 <div>
                   <b>Zona Cervical / C7</b>
                   <span>37.8°C · Tensión Alta</span>
                 </div>
               </div>
-
-              <div className="hero-mock-pin pin-lumbar">
+              <div className="hero-mock-pin pin-lumbar" style={{ position: 'absolute', top: '52%', left: '8%', zIndex: 10 }}>
                 <span className="pin-dot warning" />
                 <div>
                   <b>Región Lumbar L4-L5</b>
                   <span>37.1°C · Sobrecarga</span>
                 </div>
               </div>
-
-              <div className="hero-mock-pin pin-knee">
+              <div className="hero-mock-pin pin-knee" style={{ position: 'absolute', top: '70%', right: '8%', zIndex: 10 }}>
                 <span className="pin-dot normal" />
                 <div>
                   <b>Eje Patelar</b>
                   <span>ROM 96% · Balance OK</span>
                 </div>
               </div>
+            </div>
 
-              {/* Central stylized laser scan hologram silhouette */}
-              <div className="hero-mock-body-silhouette">
-                <div className="laser-sweep-line" />
-                <svg viewBox="0 0 160 300" className="mock-svg">
-                  <ellipse cx="80" cy="30" rx="16" ry="20" fill="none" stroke="#00ffd5" strokeWidth="2" opacity="0.9" />
-                  <line x1="80" y1="50" x2="80" y2="150" stroke="#38bdf8" strokeWidth="2" strokeDasharray="3 3" />
-                  <line x1="45" y1="80" x2="115" y2="80" stroke="#00ffd5" strokeWidth="2" />
-                  <ellipse cx="80" cy="115" rx="30" ry="38" fill="none" stroke="#00ffd5" strokeWidth="2" opacity="0.8" />
-                  <ellipse cx="80" cy="155" rx="24" ry="16" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
-                  <line x1="60" y1="170" x2="52" y2="280" stroke="#00ffd5" strokeWidth="2" />
-                  <line x1="100" y1="170" x2="108" y2="280" stroke="#00ffd5" strokeWidth="2" />
-                  <circle cx="80" cy="80" r="4" fill="#ef4444" />
-                  <circle cx="80" cy="145" r="4" fill="#f59e0b" />
-                  <circle cx="56" cy="225" r="4" fill="#00ffd5" />
-                  <circle cx="104" cy="225" r="4" fill="#00ffd5" />
-                </svg>
-              </div>
-
-              {/* Bottom live metrics strip */}
-              <div className="hero-mock-strip">
-                <div><span>Estatura:</span><b>172 cm</b></div>
-                <div><span>Peso:</span><b>68 kg</b></div>
-                <div><span>IMC:</span><b>23.0 kg/m²</b></div>
-                <div><span>Simetría:</span><b style={{ color: '#00ffd5' }}>97.5%</b></div>
-              </div>
+            {/* Bottom live metrics strip */}
+            <div className="hero-mock-strip" style={{ padding: '10px 16px', background: 'rgba(3,8,20,0.9)', borderTop: '1px solid rgba(34,211,238,0.12)' }}>
+              <div><span>Estatura:</span><b>175 cm</b></div>
+              <div><span>Peso:</span><b>75 kg</b></div>
+              <div><span>IMC:</span><b>24.5 kg/m²</b></div>
+              <div><span>Simetría:</span><b style={{ color: '#00ffd5' }}>97.5%</b></div>
             </div>
           </div>
         </div>

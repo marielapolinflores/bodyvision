@@ -71,6 +71,11 @@ const ShellLayout: React.FC<ShellLayoutProps> = ({
   const location = useLocation()
   const [error, setError] = useState('')
 
+  const handleLogout = () => {
+    onLogout()
+    navigate('/landing', { replace: true })
+  }
+
   const handleSelectProfile = (id: number) => {
     setActiveProfileId(id)
     try { localStorage.setItem('bv_active_profile_id', String(id)) } catch {}
@@ -222,7 +227,7 @@ const ShellLayout: React.FC<ShellLayoutProps> = ({
               <Globe size={14} color="#22d3ee" /> <span>Sitio Web</span>
             </button>
 
-            <button type="button" className="btn ghost" onClick={onLogout} title="Cerrar sesión">
+            <button type="button" className="btn ghost" onClick={handleLogout} title="Cerrar sesión">
               <LogOut size={14} /> <span>Salir</span>
             </button>
           </div>
@@ -315,6 +320,8 @@ export default function App() {
         >
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/landing" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={
               <DashboardView
                 profiles={profiles}
@@ -504,11 +511,12 @@ export default function App() {
           <Route path="/login" element={
             <LoginView
               onLogin={handleLogin}
+              onBackToLanding={() => window.location.href = '/landing'}
               demoUsers={DEMO_USERS}
             />
           } />
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route path="/" element={<Navigate to="/landing" replace />} />
+          <Route path="*" element={<Navigate to="/landing" replace />} />
         </Routes>
       )}
     </BrowserRouter>
