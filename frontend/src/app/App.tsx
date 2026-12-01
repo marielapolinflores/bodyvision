@@ -112,8 +112,9 @@ const ShellLayout: React.FC<ShellLayoutProps> = ({
         if (matched) {
           setActiveProfileId(matched.id)
         } else if (p.length > 0) {
-          setActiveProfileId(p[0].id)
-          try { localStorage.setItem('bv_active_profile_id', String(p[0].id)) } catch {}
+          const demo = p.find(item => item.display_code === 'BV-2026-DEMO') || p[0]
+          setActiveProfileId(demo.id)
+          try { localStorage.setItem('bv_active_profile_id', String(demo.id)) } catch {}
         }
       })
       .catch(e => setError(e.message))

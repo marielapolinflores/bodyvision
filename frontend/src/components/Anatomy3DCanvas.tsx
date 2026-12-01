@@ -3,6 +3,11 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
+import {
+  DiseaseDefinition,
+  AffectedStructureDef,
+  getActiveStage,
+} from '../features/body-viewer/diseases'
 
 export type AnatomyLayerId = 'skin' | 'muscles' | 'organs' | 'arteries' | 'veins' | 'nerves' | 'skeleton'
 export type RenderMode = 'realista' | 'holograma' | 'rayos-x' | 'termico'
@@ -28,6 +33,10 @@ export interface Anatomy3DProps {
   simWeightKg?: number
   simFatDeltaPct?: number
   simMuscleDeltaPct?: number
+  // Disease progression simulation (for Visor 3D)
+  activeDisease?: DiseaseDefinition | null
+  diseaseProgress?: number
+  diseaseFocusTrigger?: number
   // Callbacks & UI
   onHoverPart?: (partName: string | null) => void
   onLoadProgress?: (pct: number, currentLayer: string) => void
@@ -156,18 +165,160 @@ function createHologramShaderMaterial(hexColor: string, opacity = 0.72, wirefram
   })
 }
 
-function createThermalMaterial(meshYNormalized: number, wireframe = false): THREE.MeshStandardMaterial {
-  // Thermal gradient: cool blue/cyan at extremities, warm yellow/red at core
-  const hue = THREE.MathUtils.lerp(0.58, 0.03, Math.sin(meshYNormalized * Math.PI))
-  const col = new THREE.Color().setHSL(hue, 0.92, 0.52)
-  return new THREE.MeshStandardMaterial({
-    color: col,
-    emissive: col.clone().multiplyScalar(0.35),
-    roughness: 0.4,
-    metalness: 0.1,
-    wireframe,
+function getFatZoneWeight(meshName: string): number {
+  const n = meshName.toLowerCase()
+  if (
+    n.includes('umbilical') ||
+    n.includes('epigastric') ||
+    n.includes('hypogastric') ||
+    n.includes('lateral region of abdomen') ||
+    n.includes('inguinal') ||
+    n.includes('lumbar') ||
+    n.includes('gluteal') ||
+    n.includes('hip region') ||
+    n.includes('iliac')
+  ) {
+    return 1.0
+  }
+  if (
+    n.includes('thigh') ||
+    n.includes('femoral triangle') ||
+    n.includes('pectoral') ||
+    n.includes('mammary') ||
+    n.includes('submental') ||
+    n.includes('pubic')
+  ) {
+    return 0.85
+  }
+  if (
+    n.includes('deltoid') ||
+    n.includes('posterior region of arm') ||
+    n.includes('axillary') ||
+    n.includes('scapular') ||
+    n.includes('infrascapular')
+  ) {
+    return 0.5
+  }
+  return 0.08
+}
+
+function createThermalFatShaderMaterial(
+  fatZoneWeight: number,
+  fatIntensity: number,
+  bodyOffsetX: number,
+  wireframe = false
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uFatZone: { value: fatZoneWeight },
+      uFatIntensity: { value: fatIntensity },
+      uOffsetX: { value: bodyOffsetX },
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uFatZone;
+      uniform float uFatIntensity;
+      uniform float uOffsetX;
+      varying vec3 vNormal;
+      varying vec3 vWorldPos;
+
+      void main() {
+        float lx = vWorldPos.x - uOffsetX;
+        float ly = vWorldPos.y;
+        float lz = vWorldPos.z;
+
+        // Procedural anatomical fat pockets (abdomen/waist, hips/glutes, upper thighs, chest/submental)
+        float abdomen = exp(-pow((ly - 1.02) / 0.16, 2.0)) * exp(-pow(lx / 0.17, 2.0));
+        float flanks  = exp(-pow((ly - 0.99) / 0.13, 2.0)) * smoothstep(0.05, 0.14, abs(lx)) * (1.0 - smoothstep(0.16, 0.23, abs(lx)));
+        float hips    = exp(-pow((ly - 0.86) / 0.12, 2.0)) * exp(-pow(lx / 0.19, 2.0));
+        float thighs  = exp(-pow((ly - 0.68) / 0.13, 2.0)) * smoothstep(0.02, 0.08, abs(lx)) * (1.0 - smoothstep(0.14, 0.21, abs(lx)));
+        float chest   = exp(-pow((ly - 1.31) / 0.09, 2.0)) * exp(-pow(lx / 0.16, 2.0)) * smoothstep(-0.02, 0.08, lz) * 0.65;
+        float chin    = exp(-pow((ly - 1.49) / 0.04, 2.0)) * exp(-pow(lx / 0.07, 2.0)) * smoothstep(0.01, 0.07, lz) * 0.7;
+
+        float procFat = clamp(abdomen + flanks * 0.95 + hips * 0.9 + thighs * 0.75 + chest + chin, 0.0, 1.0);
+        float fatMask = clamp((uFatZone * 0.58 + procFat * 0.72) * uFatIntensity, 0.0, 1.0);
+
+        // Base thermal gradient: extremities cool blue/cyan -> normothermic green -> warm vascular core
+        float coreDist = exp(-pow((ly - 1.24) / 0.44, 2.0)) * exp(-pow(lx / 0.24, 2.0));
+        vec3 coldCol = vec3(0.04, 0.42, 0.88);
+        vec3 normCol = vec3(0.06, 0.72, 0.52);
+        vec3 hotCol  = vec3(0.96, 0.28, 0.16);
+        vec3 fatYellow = vec3(0.99, 0.88, 0.10);
+
+        vec3 baseCol = mix(coldCol, normCol, smoothstep(0.08, 0.45, coreDist));
+        baseCol = mix(baseCol, hotCol, smoothstep(0.52, 0.92, coreDist));
+
+        // Highlight fat-accumulating regions in vivid yellow
+        float pulse = 0.94 + 0.06 * sin(uTime * 2.4 + ly * 8.0);
+        float yellowBlend = smoothstep(0.24, 0.62, fatMask);
+        vec3 finalCol = mix(baseCol, fatYellow * pulse, yellowBlend);
+
+        // Subtle rim lighting for 3D depth
+        float rim = pow(1.0 - abs(vNormal.z), 1.6);
+        finalCol += vec3(0.08, 0.07, 0.02) * rim * yellowBlend;
+
+        gl_FragColor = vec4(finalCol, 1.0);
+      }
+    `,
     side: THREE.DoubleSide,
+    wireframe,
   })
+}
+
+function matchDiseaseStructure(
+  meshName: string,
+  structures: AffectedStructureDef[]
+): AffectedStructureDef | null {
+  const n = meshName.toLowerCase()
+  for (const st of structures) {
+    for (const kw of st.meshKeywords) {
+      if (n.includes(kw.toLowerCase())) {
+        return st
+      }
+    }
+  }
+  return null
+}
+
+function restoreMeshTransform(mesh: THREE.Mesh) {
+  if (mesh.userData.origScale) {
+    mesh.scale.copy(mesh.userData.origScale)
+  }
+  if (mesh.userData.origPosition) {
+    mesh.position.copy(mesh.userData.origPosition)
+  }
+}
+
+function applyScaleAroundCenter(mesh: THREE.Mesh, scaleBoost: number) {
+  if (!mesh.userData.origScale) {
+    mesh.userData.origScale = mesh.scale.clone()
+    mesh.userData.origPosition = mesh.position.clone()
+  }
+  restoreMeshTransform(mesh)
+  if (!scaleBoost || Math.abs(scaleBoost - 1) < 0.001) return
+
+  if (!mesh.userData.localCenter) {
+    mesh.geometry.computeBoundingBox()
+    const c = new THREE.Vector3()
+    if (mesh.geometry.boundingBox) {
+      mesh.geometry.boundingBox.getCenter(c)
+    }
+    mesh.userData.localCenter = c
+  }
+  const c = mesh.userData.localCenter as THREE.Vector3
+  mesh.scale.multiplyScalar(scaleBoost)
+  mesh.position.addScaledVector(c, 1 - scaleBoost)
 }
 
 function createRealisticMaterial(layer: AnatomyLayerId, meshName: string, matName: string, wireframe = false): THREE.MeshPhysicalMaterial {
@@ -352,6 +503,9 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
   simWeightKg = 75,
   simFatDeltaPct = 0,
   simMuscleDeltaPct = 0,
+  activeDisease = null,
+  diseaseProgress = 0,
+  diseaseFocusTrigger = 0,
   onHoverPart,
   onLoadProgress,
   className = '',
@@ -376,6 +530,8 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     simWeightKg,
     simFatDeltaPct,
     simMuscleDeltaPct,
+    activeDisease,
+    diseaseProgress,
   })
   stateRef.current = {
     renderMode,
@@ -392,6 +548,8 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     simWeightKg,
     simFatDeltaPct,
     simMuscleDeltaPct,
+    activeDisease,
+    diseaseProgress,
   }
 
   const sceneRefs = useRef<{
@@ -403,8 +561,15 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     layerGroupsLeft: Map<AnatomyLayerId, THREE.Group>
     layerGroupsRight: Map<AnatomyLayerId, THREE.Group>
     landmarksGroup: THREE.Group
+    diseaseMarkersGroup: THREE.Group
     scanRing: THREE.Mesh
     holoMaterials: THREE.ShaderMaterial[]
+    diseaseMaterials: THREE.MeshPhysicalMaterial[]
+    focusAnim: {
+      active: boolean
+      targetCam: THREE.Vector3
+      targetLook: THREE.Vector3
+    }
   } | null>(null)
 
   // Initialize Three.js scene once
@@ -431,10 +596,16 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     controls.target.set(0, 0.9, 0)
     controls.enableDamping = true
     controls.dampingFactor = 0.06
-    controls.minDistance = 0.7
+    controls.minDistance = 0.28
     controls.maxDistance = 5.5
-    controls.maxPolarAngle = Math.PI * 0.53
+    controls.maxPolarAngle = Math.PI * 0.55
     controls.update()
+
+    // Cancel camera focus animation if user drags/scrolls manually
+    const cancelFocus = () => {
+      if (sceneRefs.current) sceneRefs.current.focusAnim.active = false
+    }
+    controls.addEventListener('start', cancelFocus)
 
     // Studio & clinical lighting
     const amb = new THREE.AmbientLight(0xdbeafe, 0.85)
@@ -485,9 +656,18 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     landmarksGroup.visible = stateRef.current.showLandmarks
     bodyLeft.add(landmarksGroup)
 
+    const diseaseMarkersGroup = new THREE.Group()
+    bodyLeft.add(diseaseMarkersGroup)
+
     const layerGroupsLeft = new Map<AnatomyLayerId, THREE.Group>()
     const layerGroupsRight = new Map<AnatomyLayerId, THREE.Group>()
     const holoMaterials: THREE.ShaderMaterial[] = []
+    const diseaseMaterials: THREE.MeshPhysicalMaterial[] = []
+    const focusAnim = {
+      active: false,
+      targetCam: new THREE.Vector3(0, 1.05, 2.35),
+      targetLook: new THREE.Vector3(0, 0.9, 0),
+    }
 
     sceneRefs.current = {
       scene,
@@ -498,8 +678,11 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
       layerGroupsLeft,
       layerGroupsRight,
       landmarksGroup,
+      diseaseMarkersGroup,
       scanRing,
       holoMaterials,
+      diseaseMaterials,
+      focusAnim,
     }
 
     // Raycaster for hover
@@ -514,8 +697,8 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
       raycaster.setFromCamera(pointer, camera)
       const hits = raycaster.intersectObjects(bodyLeft.children, true)
       const hit = hits.find(h => h.object instanceof THREE.Mesh && h.object.visible)
-      const name = hit ? (hit.object.name || hit.object.userData?.layer || 'Estructura anatómica') : null
-      const cleanName = name ? name.replace(/_/g, ' ').replace(/\.\d+$/, '') : null
+      const name = hit ? (hit.object.userData?.diseaseLabel || hit.object.name || hit.object.userData?.layer || 'Estructura anatómica') : null
+      const cleanName = name ? String(name).replace(/_/g, ' ').replace(/\.\d+$/, '') : null
       if (cleanName !== lastHover) {
         lastHover = cleanName || ''
         onHoverPart(cleanName)
@@ -543,6 +726,17 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
       animId = requestAnimationFrame(animate)
       const t = clock.getElapsedTime()
 
+      if (focusAnim.active) {
+        camera.position.lerp(focusAnim.targetCam, 0.1)
+        controls.target.lerp(focusAnim.targetLook, 0.1)
+        if (
+          camera.position.distanceTo(focusAnim.targetCam) < 0.01 &&
+          controls.target.distanceTo(focusAnim.targetLook) < 0.01
+        ) {
+          focusAnim.active = false
+        }
+      }
+
       controls.autoRotate = stateRef.current.autoRotate
       controls.autoRotateSpeed = 1.6
       controls.update()
@@ -567,6 +761,22 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
         if (m.uniforms?.uTime) m.uniforms.uTime.value = t
       })
 
+      // Pulse pathological materials & 3D lesion markers when a disease is active
+      if (stateRef.current.activeDisease) {
+        const pulse = 0.45 + 0.35 * Math.sin(t * 3.5)
+        diseaseMaterials.forEach(m => {
+          m.emissiveIntensity = pulse + (stateRef.current.diseaseProgress / 100) * 0.55
+        })
+        diseaseMarkersGroup.children.forEach((child, idx) => {
+          const s = 1 + 0.18 * Math.sin(t * 4.0 + idx)
+          child.scale.setScalar(s)
+          if (child.userData?.isRing) {
+            child.rotation.z = t * 1.4
+            child.rotation.x = t * 0.8
+          }
+        })
+      }
+
       renderer.render(scene, camera)
     }
     animate()
@@ -574,11 +784,20 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     return () => {
       cancelAnimationFrame(animId)
       ro.disconnect()
+      controls.removeEventListener('start', cancelFocus)
       renderer.domElement.removeEventListener('pointermove', handlePointerMove)
       controls.dispose()
       renderer.dispose()
     }
   }, [dualMode])
+
+  // Compute effective layers (auto-include required layers when a disease is selected)
+  const effectiveLayers = Array.from(
+    new Set<AnatomyLayerId>([
+      ...visibleLayers,
+      ...(activeDisease ? activeDisease.requiredLayers : []),
+    ])
+  )
 
   // Load requested GLB layers incrementally
   useEffect(() => {
@@ -586,13 +805,12 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     if (!refs) return
     let cancelled = false
 
-    const layersToEnsure = Array.from(new Set<AnatomyLayerId>(visibleLayers))
     let done = 0
 
-    layersToEnsure.forEach((layer) => {
+    effectiveLayers.forEach((layer) => {
       if (refs.layerGroupsLeft.has(layer)) {
         done++
-        onLoadProgress?.(Math.round((done / layersToEnsure.length) * 100), LAYER_LABELS[layer])
+        onLoadProgress?.(Math.round((done / effectiveLayers.length) * 100), LAYER_LABELS[layer])
         return
       }
       loadLayerModel(layer)
@@ -611,7 +829,7 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
 
           done++
           setLoadedCount(c => c + 1)
-          onLoadProgress?.(Math.round((done / layersToEnsure.length) * 100), LAYER_LABELS[layer])
+          onLoadProgress?.(Math.round((done / effectiveLayers.length) * 100), LAYER_LABELS[layer])
         })
         .catch(() => {
           // Ignore individual layer load failure
@@ -621,19 +839,74 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     return () => {
       cancelled = true
     }
-  }, [visibleLayers.join(',')])
+  }, [effectiveLayers.join(',')])
 
-  // Apply visibility, materials, wireframe, landmarks, and morphology scaling
+  // Apply visibility, materials, wireframe, landmarks, disease pathology, and morphology scaling
   useEffect(() => {
     const refs = sceneRefs.current
     if (!refs) return
 
     refs.holoMaterials.length = 0
+    refs.diseaseMaterials.length = 0
     refs.landmarksGroup.visible = showLandmarks
 
-    const applyToMap = (map: Map<AnatomyLayerId, THREE.Group>) => {
+    // Rebuild 3D disease lesion markers
+    while (refs.diseaseMarkersGroup.children.length > 0) {
+      const child = refs.diseaseMarkersGroup.children[0]
+      refs.diseaseMarkersGroup.remove(child)
+    }
+
+    const activeStage = activeDisease ? getActiveStage(activeDisease, diseaseProgress).stage : null
+    const affectedList = activeStage ? activeStage.affectedStructures : []
+
+    if (activeDisease && activeStage) {
+      const severityFactor = 0.65 + (diseaseProgress / 100) * 0.65
+      affectedList.forEach((st) => {
+        const baseRadius = (st.markerRadius || 0.022) * severityFactor
+        const coreGeo = new THREE.SphereGeometry(baseRadius, 20, 20)
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(st.emissive),
+          transparent: true,
+          opacity: 0.88,
+        })
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat)
+        coreMesh.position.set(st.markerPos[0], st.markerPos[1], st.markerPos[2])
+        coreMesh.userData.diseaseLabel = `${st.label} (${activeStage.title})`
+        refs.diseaseMarkersGroup.add(coreMesh)
+
+        const haloGeo = new THREE.TorusGeometry(baseRadius * 1.65, baseRadius * 0.16, 12, 32)
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(st.color),
+          transparent: true,
+          opacity: 0.72,
+        })
+        const haloMesh = new THREE.Mesh(haloGeo, haloMat)
+        haloMesh.position.set(st.markerPos[0], st.markerPos[1], st.markerPos[2])
+        haloMesh.userData.isRing = true
+        haloMesh.userData.diseaseLabel = `${st.label} (${activeStage.title})`
+        refs.diseaseMarkersGroup.add(haloMesh)
+      })
+    }
+
+    const baseBmi = weightKg / Math.pow(heightCm / 100, 2)
+    const baseFatIntensity = THREE.MathUtils.clamp(0.58 + (baseBmi - 22) * 0.045, 0.28, 1.25)
+
+    const simBmi = simWeightKg / Math.pow(heightCm / 100, 2)
+    const simFatIntensity = THREE.MathUtils.clamp(
+      0.58 + (simBmi - 22) * 0.045 + simFatDeltaPct * 0.055,
+      0.18,
+      1.5
+    )
+
+    const applyToMap = (
+      map: Map<AnatomyLayerId, THREE.Group>,
+      isRightBody: boolean
+    ) => {
+      const offsetX = dualMode ? (isRightBody ? 0.42 : -0.42) : 0
+      const fatIntensity = isRightBody ? simFatIntensity : baseFatIntensity
+
       map.forEach((group, layer) => {
-        const isVisible = visibleLayers.includes(layer)
+        const isVisible = effectiveLayers.includes(layer)
         group.visible = isVisible
         if (!isVisible) return
 
@@ -645,11 +918,51 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
         group.traverse((obj) => {
           if (!(obj instanceof THREE.Mesh)) return
           const matName = (obj.material as THREE.Material)?.name || ''
+          const meshName = obj.name || ''
+
+          // Reset scale/pos before applying optional disease hypertrophy/atrophy
+          restoreMeshTransform(obj)
+
+          if (!isRightBody && activeDisease && activeStage) {
+            const matched = matchDiseaseStructure(meshName, affectedList)
+            if (matched) {
+              if (matched.scaleBoost) {
+                applyScaleAroundCenter(obj, matched.scaleBoost)
+              }
+              const disMat = new THREE.MeshPhysicalMaterial({
+                color: new THREE.Color(matched.color),
+                emissive: new THREE.Color(matched.emissive),
+                emissiveIntensity: 0.65,
+                roughness: 0.3,
+                metalness: 0.06,
+                clearcoat: 0.75,
+                side: THREE.DoubleSide,
+                wireframe: isWire,
+              })
+              refs.diseaseMaterials.push(disMat)
+              obj.material = disMat
+              return
+            }
+
+            // Ghost skin & subdue healthy organs so pathological zones stand out inside the 3D body
+            if (layer === 'skin') {
+              obj.material = new THREE.MeshPhysicalMaterial({
+                color: '#334155',
+                roughness: 0.65,
+                transparent: true,
+                opacity: 0.16,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                wireframe: isWire,
+              })
+              return
+            }
+          }
 
           if (renderMode === 'holograma') {
             const holo = createHologramShaderMaterial(
               HOLO_COLORS[layer],
-              layer === 'skin' ? 0.55 : 0.85,
+              activeDisease ? (layer === 'skin' ? 0.16 : 0.45) : (layer === 'skin' ? 0.55 : 0.85),
               isWire
             )
             refs.holoMaterials.push(holo)
@@ -665,18 +978,26 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
               obj.material = holo
             }
           } else if (renderMode === 'termico') {
-            const yNorm = THREE.MathUtils.clamp((obj.position.y || 0.85) / 1.72, 0, 1)
-            obj.material = createThermalMaterial(yNorm, isWire)
+            const fatWeight = getFatZoneWeight(meshName)
+            const thermalMat = createThermalFatShaderMaterial(fatWeight, fatIntensity, offsetX, isWire)
+            refs.holoMaterials.push(thermalMat)
+            obj.material = thermalMat
           } else {
-            obj.material = createRealisticMaterial(layer, obj.name || '', matName, isWire)
+            const realMat = createRealisticMaterial(layer, meshName, matName, isWire)
+            if (!isRightBody && activeDisease) {
+              realMat.transparent = true
+              realMat.opacity = layer === 'skin' ? 0.18 : 0.45
+              if (layer === 'skin') realMat.depthWrite = false
+            }
+            obj.material = realMat
           }
         })
       })
     }
 
-    applyToMap(refs.layerGroupsLeft)
+    applyToMap(refs.layerGroupsLeft, false)
     if (refs.bodyRight) {
-      applyToMap(refs.layerGroupsRight)
+      applyToMap(refs.layerGroupsRight, true)
     }
 
     // Apply morphology scaling
@@ -689,7 +1010,7 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     }
   }, [
     loadedCount,
-    visibleLayers.join(','),
+    effectiveLayers.join(','),
     renderMode,
     wireframeMode,
     showLandmarks,
@@ -699,12 +1020,15 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     simWeightKg,
     simFatDeltaPct,
     simMuscleDeltaPct,
+    activeDisease?.id,
+    diseaseProgress,
   ])
 
   // Camera presets & controls
   useEffect(() => {
     const refs = sceneRefs.current
     if (!refs) return
+    refs.focusAnim.active = false
     const dist = dualMode ? 2.85 : 2.35
     const targetY = 0.9
     switch (cameraPreset) {
@@ -728,13 +1052,33 @@ export const Anatomy3DCanvas: React.FC<Anatomy3DProps> = ({
     refs.controls.update()
   }, [cameraPreset, cameraResetTrigger, dualMode])
 
+  // Focus camera on affected disease zone
+  useEffect(() => {
+    const refs = sceneRefs.current
+    if (!refs || diseaseFocusTrigger === 0 || !activeDisease) return
+    const { stage } = getActiveStage(activeDisease, diseaseProgress)
+    const s = computeMorphScale(sex, heightCm, weightKg)
+    refs.focusAnim.targetLook.set(
+      stage.focusTarget.target[0] * s.x,
+      stage.focusTarget.target[1] * s.y,
+      stage.focusTarget.target[2] * s.z
+    )
+    refs.focusAnim.targetCam.set(
+      stage.focusTarget.cameraPos[0] * s.x,
+      stage.focusTarget.cameraPos[1] * s.y,
+      stage.focusTarget.cameraPos[2] * s.z
+    )
+    refs.focusAnim.active = true
+  }, [diseaseFocusTrigger])
+
   useEffect(() => {
     const refs = sceneRefs.current
     if (!refs || cameraZoomTrigger === 0) return
+    refs.focusAnim.active = false
     const dir = new THREE.Vector3().subVectors(refs.camera.position, refs.controls.target)
     const factor = cameraZoomTrigger > 0 ? 0.85 : 1.18
     dir.multiplyScalar(factor)
-    if (dir.length() >= 0.75 && dir.length() <= 5.2) {
+    if (dir.length() >= 0.32 && dir.length() <= 5.2) {
       refs.camera.position.copy(refs.controls.target).add(dir)
       refs.controls.update()
     }

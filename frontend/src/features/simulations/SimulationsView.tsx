@@ -252,6 +252,46 @@ export const SimulationsView: React.FC<SimulationsViewProps> = ({
             />
           </div>
 
+          {/* Thermal Fat Legend (when Mapa térmico is active) */}
+          {renderMode === 'termico' && (
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '12px',
+                left: '14px',
+                zIndex: 2,
+                background: 'rgba(6, 12, 24, 0.9)',
+                border: '1px solid rgba(250, 204, 21, 0.45)',
+                borderRadius: '10px',
+                padding: '8px 12px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+                maxWidth: '285px',
+                pointerEvents: 'none',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.72rem', fontWeight: 700, color: '#fde047' }}>
+                <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: '#facc15', boxShadow: '0 0 8px #facc15' }} />
+                <span>Zonas con depósito de grasa (Amarillo)</span>
+              </div>
+              <div style={{ fontSize: '0.67rem', color: '#cbd5e1', lineHeight: 1.35 }}>
+                Abdomen, cintura/flancos, caderas, glúteos, muslos y zona pectoral.
+              </div>
+              <div style={{ display: 'flex', gap: '10px', fontSize: '0.65rem', color: '#94a3b8', marginTop: '2px' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ef4444' }} /> Núcleo cálido
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981' }} /> Normotérmico
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#0ea5e9' }} /> Extremidades
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Bottom mode switcher */}
           <div
             style={{
@@ -278,9 +318,15 @@ export const SimulationsView: React.FC<SimulationsViewProps> = ({
                 style={{
                   padding: '5px 11px',
                   borderRadius: '7px',
-                  border: renderMode === m.id ? '1px solid #22d3ee' : '1px solid transparent',
-                  background: renderMode === m.id ? 'rgba(34,211,238,0.16)' : 'transparent',
-                  color: renderMode === m.id ? '#67e8f9' : '#cbd5e1',
+                  border: renderMode === m.id
+                    ? (m.id === 'termico' ? '1px solid #facc15' : '1px solid #22d3ee')
+                    : '1px solid transparent',
+                  background: renderMode === m.id
+                    ? (m.id === 'termico' ? 'rgba(250,204,21,0.18)' : 'rgba(34,211,238,0.16)')
+                    : 'transparent',
+                  color: renderMode === m.id
+                    ? (m.id === 'termico' ? '#fde047' : '#67e8f9')
+                    : '#cbd5e1',
                   fontSize: '0.74rem',
                   cursor: 'pointer',
                 }}

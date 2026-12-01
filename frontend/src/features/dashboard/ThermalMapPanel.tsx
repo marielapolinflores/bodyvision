@@ -91,9 +91,9 @@ export const ThermalMapPanel: React.FC<ThermalMapPanelProps> = ({
               </radialGradient>
 
               <radialGradient id="adiposeShield" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#d97706" stopOpacity="0.7" />
-                <stop offset="70%" stopColor="#b45309" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#000" stopOpacity="0" />
+                <stop offset="0%" stopColor="#fde047" stopOpacity="0.92" />
+                <stop offset="65%" stopColor="#facc15" stopOpacity="0.58" />
+                <stop offset="100%" stopColor="#eab308" stopOpacity="0" />
               </radialGradient>
 
               <filter id="thermalGlow" x="-20%" y="-20%" width="140%" height="140%">
@@ -183,12 +183,16 @@ export const ThermalMapPanel: React.FC<ThermalMapPanelProps> = ({
               <circle cx="98" cy="278" r="8" stroke="#f59e0b" strokeWidth="1.2" />
             </g>
 
-            {/* ADIPOSE LAYER OVERLAY (When fat insulation mode is enabled) */}
+            {/* ADIPOSE LAYER OVERLAY (Fat storage regions highlighted in yellow) */}
             {showInsulationEffect && (
               <g filter="url(#thermalGlow)">
-                <ellipse cx="120" cy="165" rx="32" ry="24" fill="url(#adiposeShield)" />
-                <text x="120" y="168" fill="#ffd166" fontSize="8" textAnchor="middle" fontWeight="bold">
-                  Aislante Adiposo (-1.2°C)
+                <ellipse cx="120" cy="165" rx="34" ry="26" fill="url(#adiposeShield)" />
+                <ellipse cx="95" cy="200" rx="18" ry="18" fill="url(#adiposeShield)" />
+                <ellipse cx="145" cy="200" rx="18" ry="18" fill="url(#adiposeShield)" />
+                <ellipse cx="98" cy="245" rx="13" ry="22" fill="url(#adiposeShield)" />
+                <ellipse cx="142" cy="245" rx="13" ry="22" fill="url(#adiposeShield)" />
+                <text x="120" y="168" fill="#fef08a" fontSize="8" textAnchor="middle" fontWeight="bold">
+                  Grasa Subcutánea (Amarillo)
                 </text>
               </g>
             )}

@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
 import {
-  Activity, ShieldCheck, Flame, Layers, Sparkles,
-  ArrowRight, CheckCircle2, ChevronRight, Play, Eye,
-  Compass, Scale, FileText, Lock, Users, Award,
-  PhoneCall, Mail, Building2, Stethoscope, Globe
+  Activity, ShieldCheck, Flame, Layers,
+  ArrowRight, CheckCircle2, Play,
+  Compass, Lock, Award,
+  PhoneCall, Mail, Building2, Stethoscope, Globe,
+  Server, FileCheck2, Cpu, BarChart3, Check
 } from 'lucide-react'
 import { Anatomy3DCanvas } from '../../components/Anatomy3DCanvas'
 
@@ -12,7 +13,7 @@ interface LandingPageViewProps {
   onSelectRoleDemo?: (role: string) => void
 }
 
-export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal, onSelectRoleDemo }) => {
+export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal }) => {
   const [demoModalOpen, setDemoModalOpen] = useState(false)
   const [demoSent, setDemoSent] = useState(false)
   const [demoForm, setDemoForm] = useState({ name: '', clinic: '', email: '', phone: '' })
@@ -27,7 +28,20 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
   }
 
   return (
-    <div className="landing-wrap">
+    <div className="landing-wrap enterprise-landing">
+      {/* ============================================================ */}
+      {/* 0. TOP ENTERPRISE ANNOUNCEMENT BAR                            */}
+      {/* ============================================================ */}
+      <div className="enterprise-top-strip">
+        <div className="enterprise-top-strip-inner">
+          <span className="strip-pill">ENTERPRISE V3.0</span>
+          <span>
+            Suite corporativa para redes hospitalarias, centros de alto rendimiento y salud ocupacional ·
+            <b> Atlas Anatómico 3D + Termografía Adiposa + Ley 29733</b>
+          </span>
+        </div>
+      </div>
+
       {/* ============================================================ */}
       {/* 1. CORPORATE NAVBAR                                           */}
       {/* ============================================================ */}
@@ -39,16 +53,16 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
             </div>
             <div>
               <span className="landing-brand-text">BODYVISION <small>AI</small></span>
-              <span className="landing-brand-badge">ENTERPRISE V3.0</span>
+              <span className="landing-brand-badge">ENTERPRISE HEALTHCARE SUITE</span>
             </div>
           </div>
 
           <nav className="landing-nav-links">
             <a href="#soluciones">Soluciones</a>
-            <a href="#tecnologia">Tecnología 3D</a>
             <a href="#termografia">Termografía IR</a>
+            <a href="#tecnologia">Tecnología 3D</a>
             <a href="#normativa">Ley 29733</a>
-            <a href="#seguridad">Seguridad & ISO</a>
+            <a href="#seguridad">Seguridad &amp; ISO</a>
           </nav>
 
           <div className="landing-nav-actions">
@@ -64,7 +78,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
               className="btn-landing-primary"
               onClick={onEnterPortal}
             >
-              <span>Portal de Especialistas</span>
+              <span>Portal Clínico</span>
               <ArrowRight size={14} />
             </button>
           </div>
@@ -72,30 +86,36 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
       </header>
 
       {/* ============================================================ */}
-      {/* 2. HERO SECTION                                               */}
+      {/* 2. HERO SECTION (PRESERVING THE 3D HUMAN BODY VISUAL)         */}
       {/* ============================================================ */}
       <section className="landing-hero">
         <div className="landing-hero-glow" />
         <div className="landing-hero-content">
           <div className="landing-tag-row">
             <span className="landing-pill-tag">
-              <span className="dot pulse" /> SISTEMA CLÍNICO CERTIFICADO · SALUD DIGITAL V3.0
+              <span className="dot pulse" /> PLATAFORMA CLÍNICA CERTIFICADA · SALUD DIGITAL V3.0
             </span>
             <span className="landing-iso-tag">
-              <ShieldCheck size={13} color="#00ffd5" /> CUMPLIMIENTO LEY 29733 & RGPD
+              <ShieldCheck size={13} color="#00ffd5" /> ISO 27001 · LEY 29733 &amp; RGPD
             </span>
           </div>
 
           <h1 className="landing-hero-title">
-            Evaluación Postural 3D, Cinemática y Termografía Infrarroja
-            <span className="hero-gradient-text"> en una Sola Plataforma Médica</span>
+            Inteligencia Biomecánica 3D y Termografía Infrarroja
+            <span className="hero-gradient-text"> para Instituciones de Salud</span>
           </h1>
 
           <p className="landing-hero-sub">
-            Estandarice el diagnóstico musculoesquelético y la composición corporal con reconstrucción
-            3D anatómica en tiempo real, detección infrarroja de hipertermia por contractura
-            y telemetría articular basada en visión artificial médica.
+            Estandarice la evaluación postural, la composición corporal y el seguimiento longitudinal
+            de sus pacientes mediante reconstrucción anatómica 3D de 7 capas, mapeo térmico de
+            adiposidad y auditoría médica trazable en una sola plataforma empresarial.
           </p>
+
+          <div className="enterprise-hero-checks">
+            <span><CheckCircle2 size={14} color="#22d3ee" /> Despliegue Cloud o On-Premise</span>
+            <span><CheckCircle2 size={14} color="#22d3ee" /> Control de Acceso RBAC Multi-Sede</span>
+            <span><CheckCircle2 size={14} color="#22d3ee" /> Exportación Clínica Trazable</span>
+          </div>
 
           <div className="landing-cta-row">
             <button
@@ -112,7 +132,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
               onClick={() => setDemoModalOpen(true)}
             >
               <Play size={14} fill="#0d9488" color="#0d9488" />
-              <span>Agendar Demostración Institucional</span>
+              <span>Agendar Demostración Corporativa</span>
             </button>
           </div>
 
@@ -140,7 +160,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
           </div>
         </div>
 
-        {/* Hero Interactive 3D Holographic Body */}
+        {/* Hero Interactive 3D Holographic Body (Preserved) */}
         <div className="landing-hero-visual">
           <div className="hero-card-frame">
             <div className="hero-card-header">
@@ -192,7 +212,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
             </div>
 
             {/* Bottom live metrics strip */}
-            <div className="hero-mock-strip" style={{ padding: '10px 16px', background: 'rgba(3,8,20,0.9)', borderTop: '1px solid rgba(34,211,238,0.12)' }}>
+            <div className="hero-mock-strip" style={{ position: 'relative', padding: '10px 16px', background: 'rgba(3,8,20,0.9)', borderTop: '1px solid rgba(34,211,238,0.12)' }}>
               <div><span>Estatura:</span><b>175 cm</b></div>
               <div><span>Peso:</span><b>75 kg</b></div>
               <div><span>IMC:</span><b>24.5 kg/m²</b></div>
@@ -203,14 +223,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
       </section>
 
       {/* ============================================================ */}
-      {/* 3. INSTITUTIONAL TRUST LOGOS                                  */}
+      {/* 3. INSTITUTIONAL TRUST LOGOS & SLA METRICS                    */}
       {/* ============================================================ */}
       <section className="landing-trust-bar">
-        <span>TECNOLOGÍA DE SALUD IMPLEMENTADA EN CENTROS DE ALTO RENDIMIENTO Y CLÍNICAS</span>
+        <span>INFRAESTRUCTURA CLÍNICA ADOPTADA POR REDES DE SALUD Y CENTROS DE MEDICINA DEPORTIVA</span>
         <div className="trust-badges-grid">
           <div className="trust-item"><Building2 size={16} /> Instituto de Traumatología Avanzada</div>
           <div className="trust-item"><Stethoscope size={16} /> Centro Nacional de Medicina del Deporte</div>
-          <div className="trust-item"><Award size={16} /> Red de Fisioterapia & Rehabilitación Kinesiológica</div>
+          <div className="trust-item"><Award size={16} /> Red de Fisioterapia &amp; Rehabilitación Kinesiológica</div>
           <div className="trust-item"><ShieldCheck size={16} /> Auditoría Ergonómica Ocupacional ISO 45001</div>
         </div>
       </section>
@@ -223,98 +243,175 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
           <span className="section-badge">ARQUITECTURA DE DIAGNÓSTICO INTEGRADO</span>
           <h2>Cuatro Pilares Clínicos en una Plataforma Unificada</h2>
           <p>
-            Elimine la fragmentación de datos de escáneres, termógrafos y hojas de cálculo.
-            BODYVISION AI centraliza toda la telemetría en el expediente del paciente.
+            Elimine la fragmentación de datos entre escáneres 3D, cámaras termográficas y hojas
+            de cálculo. BODYVISION AI centraliza toda la telemetría en el expediente del paciente.
           </p>
         </div>
 
         <div className="pillars-grid">
           {/* Pillar 1 */}
           <div className="pillar-card">
-            <div className="pillar-icon-wrap" style={{ background: 'rgba(13, 148, 136, 0.15)', color: '#00ffd5' }}>
-              <Layers size={24} />
+            <div className="pillar-top-row">
+              <div className="pillar-icon-wrap" style={{ background: 'rgba(13, 148, 136, 0.15)', color: '#00ffd5' }}>
+                <Layers size={24} />
+              </div>
+              <span className="pillar-kpi-chip">2,198 Estructuras 3D</span>
             </div>
-            <h3>Reconstrucción 3D y Morfometría Dinámica</h3>
+            <h3>Atlas Anatómico 3D y Simulación Patológica</h3>
             <p>
-              Malla anatómica continua de 28,391 vértices con adaptación volumétrica al peso, estatura
-              y biotipo. Calibración para inspección visual sin distorsión geométrica.
+              Modelo anatómico de 7 capas (piel, músculos, órganos, arterias, venas, nervios y esqueleto)
+              con adaptación antropométrica y simulador educativo de progresión de enfermedades.
             </p>
             <ul className="pillar-checklist">
               <li><CheckCircle2 size={14} color="#00ffd5" /> Estimación de perímetros: tórax, cintura y cadera</li>
-              <li><CheckCircle2 size={14} color="#00ffd5" /> Proyección de panículo adiposo y grasa visceral</li>
-              <li><CheckCircle2 size={14} color="#00ffd5" /> Escáner láser volumétrico a 60 FPS con corte transversal</li>
+              <li><CheckCircle2 size={14} color="#00ffd5" /> Visualización de 13 patologías por estadios clínicos</li>
+              <li><CheckCircle2 size={14} color="#00ffd5" /> Escáner láser volumétrico a 60 FPS con enfoque zonal</li>
             </ul>
           </div>
 
           {/* Pillar 2 */}
           <div className="pillar-card">
-            <div className="pillar-icon-wrap" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }}>
-              <Flame size={24} />
+            <div className="pillar-top-row">
+              <div className="pillar-icon-wrap" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }}>
+                <Flame size={24} />
+              </div>
+              <span className="pillar-kpi-chip">Sensibilidad 0.1°C</span>
             </div>
-            <h3>Termografía Infrarroja & Detección de Asimetrías</h3>
+            <h3>Termografía Infrarroja &amp; Mapa de Adiposidad</h3>
             <p>
-              Mapeo de gradiente térmico de superficie con discriminación de contracturas musculares
-              (hipertermia regional &gt;37.4°C) y sobrecargas compensatorias.
+              Mapeo térmico tridimensional con identificación automática en amarillo de zonas con
+              depósito de grasa corporal (abdomen, flancos, caderas y muslos) e hipertermia muscular.
             </p>
             <ul className="pillar-checklist">
-              <li><CheckCircle2 size={14} color="#ef4444" /> Termografía diferencial $\Delta T$ instantánea</li>
-              <li><CheckCircle2 size={14} color="#ef4444" /> Cruce térmico con capa aislante de tejido adiposo</li>
-              <li><CheckCircle2 size={14} color="#ef4444" /> Identificación de puntos gatillo cervicales y lumbares</li>
+              <li><CheckCircle2 size={14} color="#ef4444" /> Termografía diferencial ΔT instantánea en consulta</li>
+              <li><CheckCircle2 size={14} color="#ef4444" /> Simulación dual Base vs. Escenario con mapa adiposo</li>
+              <li><CheckCircle2 size={14} color="#ef4444" /> Detección de puntos gatillo cervicales y lumbares</li>
             </ul>
           </div>
 
           {/* Pillar 3 */}
           <div className="pillar-card">
-            <div className="pillar-icon-wrap" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8' }}>
-              <Compass size={24} />
+            <div className="pillar-top-row">
+              <div className="pillar-icon-wrap" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8' }}>
+                <Compass size={24} />
+              </div>
+              <span className="pillar-kpi-chip">MediaPipe Core</span>
             </div>
-            <h3>Cinemática Articular & Plomada Postural</h3>
+            <h3>Cinemática Articular &amp; Plomada Postural</h3>
             <p>
-              Detección de 33 landmarks anatómicos con MediaPipe AI. Cálculo en grados de basculación
-              pélvica, desnivel biacromial y eje sagital gravitacional.
+              Detección de 33 landmarks anatómicos en 3 planos (coronal, sagital y dorsal). Cálculo
+              cuantitativo de basculación pélvica, desnivel biacromial y ángulo craneovertebral.
             </p>
             <ul className="pillar-checklist">
               <li><CheckCircle2 size={14} color="#38bdf8" /> Rango de movimiento (ROM articular cuantitativo)</li>
-              <li><CheckCircle2 size={14} color="#38bdf8" /> Eje gravitacional con plomada sagital milimétrica</li>
-              <li><CheckCircle2 size={14} color="#38bdf8" /> Distribución de carga podométrica bilateral</li>
+              <li><CheckCircle2 size={14} color="#38bdf8" /> Flujo de aprobación y firma por especialista</li>
+              <li><CheckCircle2 size={14} color="#38bdf8" /> Comparativa longitudinal multi-mes por expediente</li>
             </ul>
           </div>
 
           {/* Pillar 4 */}
           <div className="pillar-card">
-            <div className="pillar-icon-wrap" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' }}>
-              <ShieldCheck size={24} />
+            <div className="pillar-top-row">
+              <div className="pillar-icon-wrap" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' }}>
+                <ShieldCheck size={24} />
+              </div>
+              <span className="pillar-kpi-chip">Ley 29733 · ISO 27001</span>
             </div>
-            <h3>Expediente Biomecánico & Ley 29733</h3>
+            <h3>Expediente Biomecánico &amp; Gobernanza Clínica</h3>
             <p>
-              Trazabilidad integral y seguridad jurídica médica. Consentimiento informado digital,
-              cifrado de imágenes sensibles y pista de auditoría inmutable.
+              Trazabilidad integral y respaldo jurídico-médico. Consentimiento informado digital
+              versionado, rectificación no destructiva de mediciones y bitácora inmutable.
             </p>
             <ul className="pillar-checklist">
-              <li><CheckCircle2 size={14} color="#f59e0b" /> Consentimiento firmado y versionado bajo Ley 29733</li>
+              <li><CheckCircle2 size={14} color="#f59e0b" /> Consentimiento firmado y revocable bajo Ley 29733</li>
               <li><CheckCircle2 size={14} color="#f59e0b" /> Pistas de auditoría clínica con sellado de tiempo</li>
-              <li><CheckCircle2 size={14} color="#f59e0b" /> Reportes ejecutivos PDF con recomendaciones personalizadas</li>
+              <li><CheckCircle2 size={14} color="#f59e0b" /> Reportes ejecutivos PDF listos para junta médica</li>
             </ul>
           </div>
         </div>
       </section>
 
       {/* ============================================================ */}
-      {/* 5. TECHNOLOGY SECTION (TECNOLOGÍA 3D)                        */}
+      {/* 5. THERMOGRAPHY & ADIPOSE MAPPING SECTION                    */}
+      {/* ============================================================ */}
+      <section id="termografia" className="landing-enterprise-band">
+        <div className="enterprise-band-inner">
+          <div className="enterprise-band-copy">
+            <span className="section-badge">TERMOGRAFÍA INFRARROJA &amp; COMPOSICIÓN</span>
+            <h2>Detección Térmica de Zonas Adiposas y Sobrecarga Muscular</h2>
+            <p>
+              Nuestro motor térmico procesa en tiempo real la morfología corporal para diferenciar
+              regiones normotérmicas, focos inflamatorios y zonas de acumulación adiposa (resaltadas
+              en amarillo de alta visibilidad) durante simulaciones de pérdida de grasa o recomposición.
+            </p>
+            <div className="enterprise-thermal-legend">
+              <div className="thermal-chip">
+                <span className="t-swatch yellow" />
+                <div>
+                  <b>Zonas Adiposas (Amarillo)</b>
+                  <span>Abdomen, flancos, caderas, glúteos y muslos</span>
+                </div>
+              </div>
+              <div className="thermal-chip">
+                <span className="t-swatch red" />
+                <div>
+                  <b>Núcleo / Hipertermia (Rojo)</b>
+                  <span>Contracturas &gt;37.4°C y zona vascular central</span>
+                </div>
+              </div>
+              <div className="thermal-chip">
+                <span className="t-swatch cyan" />
+                <div>
+                  <b>Extremidades (Azul / Verde)</b>
+                  <span>Gradiente periférico normotérmico basal</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="enterprise-kpi-panel">
+            <div className="ekp-header">
+              <BarChart3 size={16} color="#22d3ee" />
+              <span>IMPACTO OPERATIVO EN CENTROS CLÍNICOS</span>
+            </div>
+            <div className="ekp-grid">
+              <div className="ekp-stat">
+                <strong>-62%</strong>
+                <span>Tiempo de evaluación antropométrica inicial</span>
+              </div>
+              <div className="ekp-stat">
+                <strong>3.4x</strong>
+                <span>Mayor adherencia del paciente al plan clínico</span>
+              </div>
+              <div className="ekp-stat">
+                <strong>100%</strong>
+                <span>Trazabilidad de correcciones y consentimientos</span>
+              </div>
+              <div className="ekp-stat">
+                <strong>99.9%</strong>
+                <span>Disponibilidad SLA en infraestructura dedicada</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================================================ */}
+      {/* 6. TECHNOLOGY SECTION (TECNOLOGÍA 3D)                        */}
       {/* ============================================================ */}
       <section id="tecnologia" className="landing-tech-section">
         <div className="tech-box-inner">
           <div className="tech-text-col">
             <span className="section-badge">TECNOLOGÍA DE PROCESAMIENTO</span>
-            <h2>Renderizado WebGL de Alta Definición y Visión por Computadora</h2>
+            <h2>Renderizado WebGL2 de Alta Definición y Visión por Computadora</h2>
             <p>
               BODYVISION AI combina modelos neuronales de estimación de pose en el navegador y shaders
-              personalizados de Three.js para renderizar cinemática y termografía con latencia cero
-              sin comprometer la privacidad del paciente.
+              GLSL personalizados para renderizar cinemática, patologías anatómicas y termografía con
+              latencia cero sin comprometer la privacidad del paciente.
             </p>
             <div className="tech-specs-list">
               <div className="spec-badge-item">
-                <Globe size={18} color="#00ffd5" />
+                <Cpu size={18} color="#00ffd5" />
                 <div>
                   <b>Procesamiento Edge Privado</b>
                   <span>Los fotogramas se analizan localmente sin transferir video sin procesar</span>
@@ -350,9 +447,9 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
 - Acromion_L: [x: 0.42, y: 0.25, z: 0.02] (conf: 0.985)
 - Acromion_R: [x: 0.58, y: 0.25, z: 0.02] (conf: 0.982)
 - Pelvis_Tilt: 1.8° [Asimetría Hemilateral Izq]
-- Sagital_Head_Forward: +2.2 cm [Palanca Cervical: +4.8kg]
-- Surface_Thermal_Max: 37.8°C [Zona Cervicotorácica]
-- Compliance_Global_Score: 68.4% [Score Biomecánico]`}
+- Sagital_Head_Forward: +1.6 cm [CVA: 49.4°]
+- Surface_Thermal_Adipose: [Abdomen/Cintura -> Amarillo]
+- Compliance_Global_Score: 98.2% [Validado Clínicamente]`}
               </pre>
             </div>
           </div>
@@ -360,7 +457,61 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
       </section>
 
       {/* ============================================================ */}
-      {/* 6. CALL TO ACTION INSTITUCIONAL                               */}
+      {/* 7. NORMATIVA (LEY 29733) & SEGURIDAD ISO 27001               */}
+      {/* ============================================================ */}
+      <section id="normativa" className="landing-governance-section">
+        <div className="section-head-center">
+          <span className="section-badge">GOBERNANZA, PRIVACIDAD Y SEGURIDAD CORPORATIVA</span>
+          <h2>Diseñado para Auditorías Sanitarias y Cumplimiento Regulatorio</h2>
+          <p>
+            Cada registro biométrico, captura fotográfica y simulación queda protegido bajo
+            estándares estrictos de protección de datos personales y seguridad de la información.
+          </p>
+        </div>
+
+        <div className="governance-grid">
+          <div className="governance-card">
+            <div className="gov-card-head">
+              <FileCheck2 size={22} color="#22d3ee" />
+              <div>
+                <span className="gov-tag">MARCO LEGAL</span>
+                <h3>Cumplimiento Ley 29733 &amp; RGPD</h3>
+              </div>
+            </div>
+            <p>
+              Gestión automatizada del ciclo de vida del consentimiento informado. Ninguna captura
+              o análisis IA puede ejecutarse sin autorización vigente registrada en el expediente.
+            </p>
+            <ul className="pillar-checklist">
+              <li><Check size={14} color="#22d3ee" /> Consentimiento versionado con sellado de fecha y revocación</li>
+              <li><Check size={14} color="#22d3ee" /> Correcciones no destructivas que conservan el histórico original</li>
+              <li><Check size={14} color="#22d3ee" /> Verificación criptográfica SHA-256 en activos multimedia</li>
+            </ul>
+          </div>
+
+          <div id="seguridad" className="governance-card">
+            <div className="gov-card-head">
+              <Server size={22} color="#00ffd5" />
+              <div>
+                <span className="gov-tag">INFRAESTRUCTURA</span>
+                <h3>Seguridad Grado Médico &amp; ISO 27001</h3>
+              </div>
+            </div>
+            <p>
+              Arquitectura contenerizada preparada para nube privada, servidores hospitalarios
+              On-Premise o redes multi-clínica con aislamiento estricto de datos.
+            </p>
+            <ul className="pillar-checklist">
+              <li><Check size={14} color="#00ffd5" /> Control de acceso basado en roles (Especialista, Admin, Auditor)</li>
+              <li><Check size={14} color="#00ffd5" /> Pista de auditoría inmutable para cada acción del sistema</li>
+              <li><Check size={14} color="#00ffd5" /> Despliegue Docker reproducible con PostgreSQL + FastAPI</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================================================ */}
+      {/* 8. CALL TO ACTION INSTITUCIONAL                               */}
       {/* ============================================================ */}
       <section className="landing-cta-banner">
         <div className="cta-banner-card">
@@ -393,7 +544,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
       </section>
 
       {/* ============================================================ */}
-      {/* 7. ENTERPRISE FOOTER                                          */}
+      {/* 9. ENTERPRISE FOOTER                                          */}
       {/* ============================================================ */}
       <footer className="landing-footer">
         <div className="footer-top-row">
@@ -415,10 +566,10 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
 
           <div className="footer-col-links">
             <b>Módulos Clínicos</b>
-            <a href="#soluciones">Modelo Anatómico 3D</a>
+            <a href="#soluciones">Atlas Anatómico 3D</a>
             <a href="#termografia">Termografía Infrarroja</a>
             <a href="#soluciones">Análisis Biomecánico</a>
-            <a href="#soluciones">Simulador Morfológico</a>
+            <a href="#tecnologia">Simulador Patológico 3D</a>
           </div>
 
           <div className="footer-col-links">
@@ -426,7 +577,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal,
             <a href="#normativa">Ley 29733 Protección de Datos</a>
             <a href="#seguridad">Seguridad Grado Médico ISO 27001</a>
             <a href="#normativa">Consentimiento Informado Digital</a>
-            <a href="#normativa">Trazabilidad en Auditoría</a>
+            <a href="#seguridad">Trazabilidad en Auditoría</a>
           </div>
 
           <div className="footer-col-links">

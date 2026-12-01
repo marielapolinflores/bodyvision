@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import {
-  RotateCw, ZoomIn, ZoomOut, RefreshCw, Heart, ChevronDown, ChevronUp, Info
+  RotateCw, ZoomIn, ZoomOut, RefreshCw, Heart, ChevronDown, ChevronUp, Info,
+  Play, Pause, X, Crosshair
 } from 'lucide-react'
 import { api, Profile, Measurement } from '../../services/api'
 import {
@@ -10,6 +11,12 @@ import {
   WireframeMode,
   CameraPreset
 } from '../../components/Anatomy3DCanvas'
+import {
+  DISEASES,
+  DISEASE_CATEGORIES,
+  getDiseaseById,
+  getActiveStage,
+} from './diseases'
 
 interface BodyViewerViewProps {
   profiles: Profile[]
@@ -77,6 +84,43 @@ export const BodyViewerView: React.FC<BodyViewerViewProps> = ({
   const [loadPct, setLoadPct] = useState(38)
   const [loadLabel, setLoadLabel] = useState('Piernas y pies')
   const [showTechInfo, setShowTechInfo] = useState(false)
+
+  // Disease progression simulation
+  const [selectedDiseaseId, setSelectedDiseaseId] = useState<string>('')
+  const [diseaseProgress, setDiseaseProgress] = useState<number>(28)
+  const [isPlayingDisease, setIsPlayingDisease] = useState<boolean>(false)
+  const [showOfficialDesc, setShowOfficialDesc] = useState<boolean>(false)
+  const [diseaseFocusTrigger, setDiseaseFocusTrigger] = useState<number>(0)
+
+  const activeDisease = getDiseaseById(selectedDiseaseId)
+  const activeStageInfo = activeDisease ? getActiveStage(activeDisease, diseaseProgress) : null
+
+  useEffect(() => {
+    if (!isPlayingDisease || !activeDisease) return
+    const timer = window.setInterval(() => {
+      setDiseaseProgress(prev => (prev >= 100 ? 0 : Math.min(100, prev + 2)))
+    }, 180)
+    return () => window.clearInterval(timer)
+  }, [isPlayingDisease, activeDisease?.id])
+
+  const handleSelectDisease = (id: string) => {
+    setSelectedDiseaseId(id)
+    setShowOfficialDesc(false)
+    if (!id) {
+      setIsPlayingDisease(false)
+      return
+    }
+    setDiseaseProgress(28)
+    const dis = getDiseaseById(id)
+    if (dis) {
+      // Ensure translucent body silhouette + affected anatomical layers are active and visible
+      setActiveLayers(prev => Array.from(new Set<AnatomyLayerId>(['skin', ...prev, ...dis.requiredLayers])))
+      if (renderMode === 'holograma' || renderMode === 'rayos-x') {
+        setRenderMode('realista')
+      }
+      setDiseaseFocusTrigger(t => t + 1)
+    }
+  }
 
   useEffect(() => {
     if (initialProfileId && initialProfileId !== selectedProfileId) {
@@ -293,6 +337,42 @@ export const BodyViewerView: React.FC<BodyViewerViewProps> = ({
             ))}
           </div>
         </div>
+
+        {/* PROGRESIÓN DE ENFERMEDADES */}
+        <div style={{ borderTop: '1px solid rgba(148, 163, 184, 0.14)', paddingTop: '10px' }}>
+          <div style={{ fontSize: '0.68rem', letterSpacing: '0.08em', color: '#64748b', fontWeight: 700, marginBottom: '7px' }}>
+            PROGRESIÓN DE ENFERMEDADES
+          </div>
+          <select
+            value={selectedDiseaseId}
+            onChange={e => handleSelectDisease(e.target.value)}
+            style={{
+              width: '100%',
+              background: '#060c18',
+              border: selectedDiseaseId ? '1px solid rgba(236, 72, 153, 0.55)' : '1px solid rgba(56, 189, 248, 0.25)',
+              borderRadius: '8px',
+              padding: '7px 9px',
+              color: '#f8fafc',
+              fontSize: '0.76rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <option value="">— Ninguna (cuerpo sano) —</option>
+            {DISEASE_CATEGORIES.map(cat => (
+              <optgroup key={cat} label={cat}>
+                {DISEASES.filter(d => d.category === cat).map(d => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <div style={{ marginTop: '6px', fontSize: '0.69rem', color: '#64748b', lineHeight: 1.35 }}>
+            Simulación educativa sobre el atlas 3D; no representa a este paciente.
+          </div>
+        </div>
       </div>
 
       {/* CENTER: 3D CANVAS + TOP SCAN BANNER + BOTTOM CAMERA BAR */}
@@ -340,6 +420,9 @@ export const BodyViewerView: React.FC<BodyViewerViewProps> = ({
             sex={sex}
             heightCm={heightCm}
             weightKg={weightKg}
+            activeDisease={activeDisease}
+            diseaseProgress={diseaseProgress}
+            diseaseFocusTrigger={diseaseFocusTrigger}
             onHoverPart={setHoveredPart}
             onLoadProgress={(pct, lbl) => {
               setLoadPct(pct)
@@ -461,7 +544,7 @@ export const BodyViewerView: React.FC<BodyViewerViewProps> = ({
         </div>
       </div>
 
-      {/* RIGHT PANEL: Morfología */}
+      {/* RIGHT PANEL: Disease Simulation (when active) + Morfología */}
       <div
         style={{
           background: 'rgba(10, 18, 34, 0.88)',
@@ -475,6 +558,228 @@ export const BodyViewerView: React.FC<BodyViewerViewProps> = ({
           zIndex: 2,
         }}
       >
+        {activeDisease && activeStageInfo && (
+          <div
+            style={{
+              background: 'rgba(15, 23, 42, 0.92)',
+              border: '1px solid rgba(236, 72, 153, 0.32)',
+              borderRadius: '12px',
+              padding: '12px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '9px',
+            }}
+          >
+            {/* Header badge + close button */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span
+                style={{
+                  background: 'rgba(190, 24, 93, 0.22)',
+                  border: '1px solid rgba(236, 72, 153, 0.45)',
+                  color: '#f472b6',
+                  padding: '2px 9px',
+                  borderRadius: '999px',
+                  fontSize: '0.64rem',
+                  fontWeight: 800,
+                  letterSpacing: '0.06em',
+                }}
+              >
+                SIMULACIÓN
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSelectDisease('')}
+                title="Cerrar simulación"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#94a3b8',
+                  cursor: 'pointer',
+                  padding: '2px',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            {/* Disease Title & ICD-10 */}
+            <div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#f8fafc', lineHeight: 1.25 }}>
+                {activeDisease.name}
+              </div>
+              <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: '2px' }}>
+                CIE-10 {activeDisease.icd10} · {activeDisease.category}
+              </div>
+            </div>
+
+            {/* Summary */}
+            <div style={{ fontSize: '0.73rem', color: '#cbd5e1', lineHeight: 1.45 }}>
+              {activeDisease.summary}
+            </div>
+
+            {/* Play/Pause + Slider + % */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setIsPlayingDisease(p => !p)}
+                title={isPlayingDisease ? 'Pausar progresión' : 'Reproducir progresión'}
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '7px',
+                  border: '1px solid rgba(56, 189, 248, 0.35)',
+                  background: isPlayingDisease ? 'rgba(34, 211, 238, 0.22)' : 'rgba(6, 12, 24, 0.85)',
+                  color: '#e0f2fe',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                {isPlayingDisease ? <Pause size={12} /> : <Play size={12} />}
+              </button>
+
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={diseaseProgress}
+                onChange={e => {
+                  setIsPlayingDisease(false)
+                  setDiseaseProgress(Number(e.target.value))
+                }}
+                style={{ flex: 1, accentColor: '#22d3ee' }}
+              />
+
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#f8fafc', minWidth: '34px', textAlign: 'right' }}>
+                {diseaseProgress}%
+              </span>
+            </div>
+
+            {/* 4-Stage Step Bar */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '5px' }}>
+              {activeDisease.stages.map((st, idx) => {
+                const isReached = idx <= activeStageInfo.index
+                return (
+                  <button
+                    key={st.title}
+                    type="button"
+                    title={st.title}
+                    onClick={() => {
+                      setIsPlayingDisease(false)
+                      setDiseaseProgress(Math.min(100, st.minPct + 12))
+                    }}
+                    style={{
+                      height: '5px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      cursor: 'pointer',
+                      background: isReached
+                        ? 'linear-gradient(90deg, #ec4899, #f43f5e)'
+                        : 'rgba(148, 163, 184, 0.25)',
+                    }}
+                  />
+                )
+              })}
+            </div>
+
+            {/* Active Stage Box */}
+            <div
+              style={{
+                background: 'rgba(88, 28, 135, 0.22)',
+                border: '1px solid rgba(236, 72, 153, 0.4)',
+                borderRadius: '9px',
+                padding: '9px 10px',
+              }}
+            >
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f9a8d4' }}>
+                {activeStageInfo.stage.title}
+              </div>
+              <div style={{ fontSize: '0.72rem', color: '#e2e8f0', lineHeight: 1.4, marginTop: '2px' }}>
+                {activeStageInfo.stage.description}
+              </div>
+            </div>
+
+            {/* Estructuras afectadas */}
+            <div>
+              <div style={{ fontSize: '0.67rem', color: '#94a3b8', marginBottom: '5px', fontWeight: 600 }}>
+                Estructuras afectadas
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                {activeStageInfo.stage.affectedStructures.map(st => (
+                  <span
+                    key={st.label}
+                    style={{
+                      background: 'rgba(225, 29, 72, 0.18)',
+                      border: '1px solid rgba(244, 63, 94, 0.45)',
+                      color: '#fda4af',
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      fontSize: '0.69rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {st.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Enfocar zona */}
+            <button
+              type="button"
+              onClick={() => setDiseaseFocusTrigger(t => t + 1)}
+              style={{
+                width: '100%',
+                padding: '7px 10px',
+                borderRadius: '8px',
+                border: '1px solid rgba(148, 163, 184, 0.28)',
+                background: 'rgba(6, 12, 24, 0.85)',
+                color: '#e2e8f0',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+              }}
+            >
+              <Crosshair size={13} color="#38bdf8" /> Enfocar zona
+            </button>
+
+            {/* Descripción oficial + */}
+            <div style={{ borderTop: '1px solid rgba(148, 163, 184, 0.12)', paddingTop: '7px' }}>
+              <button
+                type="button"
+                onClick={() => setShowOfficialDesc(v => !v)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#cbd5e1',
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  padding: 0,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <span>Descripción oficial {showOfficialDesc ? '−' : '+'}</span>
+              </button>
+              {showOfficialDesc && (
+                <div style={{ marginTop: '6px', fontSize: '0.71rem', color: '#94a3b8', lineHeight: 1.45 }}>
+                  {activeDisease.officialDescription}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#f8fafc' }}>Morfología</div>
         <div>
           <span style={{ background: 'rgba(139,92,246,0.18)', color: '#c4b5fd', padding: '2px 8px', borderRadius: '999px', fontSize: '0.66rem', fontWeight: 700 }}>
