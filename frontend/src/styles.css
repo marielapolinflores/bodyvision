@@ -549,10 +549,6 @@ select:focus { border-color: var(--cyan-2); }
   border-radius: var(--radius);
   padding: 24px;
 }
-.landing-wrap { display: flex; height: 100vh; overflow: hidden; }
-.landing-left { flex: 1; padding: 48px; display: flex; flex-direction: column; justify-content: center; }
-.landing-right { width: 420px; background: rgba(4, 12, 30, 0.82); border-left: 1px solid var(--border); }
-
 /* ============ BODY VIEWER 3D ============ */
 .body-viewer-view { display: flex; flex-direction: column; gap: 16px; }
 .status-banner {
@@ -1263,6 +1259,17 @@ select:focus { border-color: var(--cyan-2); }
   font-weight: 500;
 }
 .landing-nav-links a:hover { color: var(--text); }
+
+/* En laptops/anchos reducidos los enlaces centrales no caben y se apilan
+   verticalmente fuera del recuadro: se ocultan y se conservan las acciones. */
+@media (max-width: 1180px) {
+  .landing-nav-links { display: none; }
+}
+@media (max-width: 720px) {
+  .landing-nav-inner { padding: 0 16px; height: auto; min-height: 60px; flex-wrap: wrap; gap: 10px; }
+  .landing-nav-actions { width: 100%; justify-content: flex-end; padding-bottom: 8px; }
+  .btn-landing-secondary { display: none; }
+}
 
 .landing-nav-actions {
   display: flex;
@@ -2473,6 +2480,8 @@ select:focus { border-color: var(--cyan-2); }
 .report-grid-3 span { display: block; font-size: 10px; color: #64748b; margin-bottom: 2px; }
 .report-grid-3 b { color: #0f172a; }
 .report-empty { font-size: 12px; color: #94a3b8; font-style: italic; margin: 8px 0; }
+.report-note { font-size: 12px; color: #334155; line-height: 1.6; margin: 8px 0; }
+.report-limitations { font-size: 12px; color: #334155; line-height: 1.6; margin: 8px 0; padding-left: 18px; }
 .report-table {
   width: 100%;
   border-collapse: collapse;

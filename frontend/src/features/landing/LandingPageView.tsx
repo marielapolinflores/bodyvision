@@ -57,13 +57,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onEnterPortal 
             </div>
           </div>
 
-          <nav className="landing-nav-links">
-            <a href="#soluciones">Soluciones</a>
-            <a href="#termografia">Termografía IR</a>
-            <a href="#tecnologia">Tecnología 3D</a>
-            <a href="#normativa">Ley 29733</a>
-            <a href="#seguridad">Seguridad &amp; ISO</a>
-          </nav>
+          
 
           <div className="landing-nav-actions">
             <button

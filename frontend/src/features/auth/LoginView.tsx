@@ -378,18 +378,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
               transition: 'all 0.15s',
             }}
           >
-            <div style={{
-              width: '32px', height: '32px', borderRadius: '8px', flexShrink: 0,
-              background: 'rgba(59,130,246,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <ShieldCheck size={15} color="#60a5fa" />
-            </div>
+            
+            
             <div>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#e2e8f0' }}>Lic. Administrador Demo</div>
-              <div style={{ fontSize: '0.68rem', color: '#64748b', fontFamily: 'monospace' }}>admin@bodyvision.ai</div>
-            </div>
-            <div style={{ marginLeft: 'auto', fontSize: '0.65rem', color: '#60a5fa', border: '1px solid rgba(96,165,250,0.3)', borderRadius: '4px', padding: '2px 7px' }}>
-              Admin
+             
             </div>
           </div>
         </div>
