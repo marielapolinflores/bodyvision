@@ -224,9 +224,7 @@ const ShellLayout: React.FC<ShellLayoutProps> = ({
               </div>
             </div>
 
-            <button type="button" className="btn ghost" onClick={() => navigate('/landing')}>
-              <Globe size={14} color="#22d3ee" /> <span>Sitio Web</span>
-            </button>
+        
 
             <button type="button" className="btn ghost" onClick={handleLogout} title="Cerrar sesión">
               <LogOut size={14} /> <span>Salir</span>
